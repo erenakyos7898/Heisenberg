@@ -322,8 +322,8 @@
     <div id="adminLoginView" class="view-container" style="max-width:400px; margin-top:100px;">
         <div class="content-box">
             <h2 style="text-align:center; margin-bottom:24px;"><i class="fa-solid fa-lock" style="color:var(--danger);"></i> Admin Login</h2>
-            <div class="form-group"><label>Username</label><input type="text" id="adminUser" value="Admin"></div>
-            <div class="form-group"><label>Password</label><input type="password" id="adminPass"></div>
+            <div class="form-group"><label>Username</label><input type="text" id="adminUser" placeholder="Enter admin username"></div>
+            <div class="form-group"><label>Password</label><input type="password" id="adminPass" placeholder="Enter password"></div>
             <button class="btn btn-danger" style="width:100%; padding:14px;" onclick="adminLogin()">Access Panel</button>
         </div>
     </div>
@@ -562,7 +562,7 @@
                 content.innerHTML = `<div class="content-box" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:20px;"><div style="display:flex; gap:20px; align-items:center;"><div class="avatar" style="width:80px; height:80px; font-size:32px;">${window.currentUser.username.charAt(0).toUpperCase()}</div><div><div style="font-size:24px; font-weight:800; margin-bottom:4px;">${window.currentUser.username}</div><div style="font-size:13px; color:var(--text-muted); font-weight:500;">Joined 12/01/2026 &middot; Account ID #${window.currentUser.id}</div></div></div></div><div class="content-box">${window.currentUser.role === 'seller' ? `<div style="padding:20px 0; border-bottom:1px solid var(--border-color);"><h3 style="font-size:16px; font-weight:700; margin-bottom:15px;">Vendor Wallet Addresses</h3><div class="form-group"><label>USDT (TRC20)</label><input type="text" id="sellUsdt" value="${window.currentUser.usdt || ''}" style="font-family:monospace;"></div><div class="form-group"><label>Bitcoin (BTC)</label><input type="text" id="sellBtc" value="${window.currentUser.btc || ''}" style="font-family:monospace;"></div><button class="btn btn-primary" onclick="saveSellerAddresses()">Save Addresses</button></div><div style="padding:20px 0;"><h3 style="font-size:16px; font-weight:700; margin-bottom:15px;">Withdraw Funds</h3><p style="font-size:13px; color:var(--text-muted); margin-bottom:15px;">Available Balance: <strong style="color:var(--primary);">$${parseFloat(window.currentUser.balance).toFixed(2)}</strong></p><div style="display:flex; gap:12px;"><select id="wdMethod" class="form-group" style="margin:0; width:180px;"><option value="USDT">USDT (TRC20)</option><option value="BTC">Bitcoin</option></select><input type="number" id="wdAmount" placeholder="Amount ($)" class="form-group" style="margin:0; flex:1;"><button class="btn btn-warning" onclick="requestWithdrawal()">Request Withdrawal</button></div></div>` : '<p style="color:var(--text-muted);">You are currently a Buyer. Apply to become a vendor to sell products.</p>'}</div>`;
             } else if(section === 'my_products') {
                 const myProds = (await window.getDB('products')).filter(p => p.seller === window.currentUser.username);
-                content.innerHTML = `<div class="content-box"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;"><h3 style="font-size:18px; font-weight:700;">My Products</h3>${window.currentUser.role === 'seller' ? `<button class="btn btn-primary" onclick="openModal('uploadProductModal')"><i class="fa-solid fa-plus"></i> Add New</button>` : ''}</div>${myProds.length === 0 ? `<div style="text-align:center; padding:30px; color:var(--text-muted);"><i class="fa-solid fa-box-open" style="font-size:32px; margin-bottom:10px; opacity:0.5;"></i><br>You don't have any products yet.</div>` : `<div class="card-list" style="border-radius:var(--radius); border-top:none;">${myProds.map(p => { let statusBadge = ''; if(p.status === 'pending') statusBadge = `<span class="info-badge" style="background:rgba(251,191,36,0.1); color:var(--warning); border-color:rgba(251,191,36,0.3);">Pending Approval</span>`; if(p.status === 'rejected') statusBadge = `<span class="info-badge" style="background:rgba(239,68,68,0.1); color:var(--danger); border-color:rgba(239,68,68,0.3);">Rejected: ${p.rejectReason}</span>`; if(p.status === 'available') statusBadge = `<span class="info-badge" style="background:rgba(16,185,129,0.1); color:var(--primary); border-color:rgba(16,185,129,0.3);">Active (For Sale)</span>`; if(p.status === 'sold') statusBadge = `<span class="info-badge" style="background:#334155; color:#94a3b8; border-color:#475569;">Sold</span>`; return `<div class="card-item"><div class="card-info"><div class="card-title">${p.title} ${statusBadge}</div><div class="card-subtitle">Category: ${p.category} | Price: <strong style="color:var(--primary);">$${parseFloat(p.price).toFixed(2)}</strong></div></div>${p.status !== 'sold' ? `<button class="btn btn-outline" onclick="deleteMyProduct(${p.id})" title="Delete Product" style="color:var(--danger); border-color:rgba(239,68,68,0.3);"><i class="fa-solid fa-trash"></i></button>` : ''}</div>`}).join('')}</div>`}</div>`;
+                content.innerHTML = `<div class="content-box"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;"><h3 style="font-size:18px; font-weight:700;">My Products</h3>${window.currentUser.role === 'seller' ? `<button class="btn btn-primary" onclick="openModal('uploadProductModal')"><i class="fa-solid fa-plus"></i> Add New</button>` : ''}</div>${myProds.length === 0 ? `<div style="text-align:center; padding:30px; color:var(--text-muted);"><i class="fa-solid fa-box-open" style="font-size:32px; margin-bottom:10px; opacity:0.5;"></i><br>You don't have any products yet.</div>` : `<div class="card-list" style="border-radius:var(--radius); border-top:none;">${myProds.map(p => { let statusBadge = ''; if(p.status === 'pending') statusBadge = `<span class="info-badge" style="background:rgba(251,191,36,0.1); color:var(--warning); border-color:rgba(251,191,36,0.3);">Pending Approval</span>`; if(p.status === 'rejected') statusBadge = `<span class="info-badge" style="background:rgba(239,68,68,0.1); color:var(--danger); border-color:rgba(239,68,68,0.3);">Rejected: ${p.rejectReason}</span>`; if(p.status === 'available') statusBadge = `<span class="info-badge" style="background:rgba(16,185,129,0.1); color:var(--primary); border-color:rgba(16,185,129,0.3);">Active (For Sale)</span>`; if(p.status === 'sold') statusBadge = `<span class="info-badge" style="background:#334155; color:#94a3b8; border-color:#475569;">Sold</span>`; return `<div class="card-item"><div class="card-info"><div class="card-title">${p.title} ${statusBadge}</div><div class="card-subtitle">Category: ${p.category} | Price: <strong style="color:var(--primary);">$${parseFloat(p.price).toFixed(2)}</strong></div></div>${p.status !== 'sold' ? `<button class="btn btn-outline" onclick="deleteMyProduct('${p.id}')" title="Delete Product" style="color:var(--danger); border-color:rgba(239,68,68,0.3);"><i class="fa-solid fa-trash"></i></button>` : ''}</div>`}).join('')}</div>`}</div>`;
             } else if(section === 'notifications') {
                 let notifs = []; try { notifs = JSON.parse(window.currentUser.notifications || '[]'); } catch(e){}
                 content.innerHTML = `<div class="content-box"><h3 style="font-size:18px; font-weight:700; margin-bottom:20px;">Notifications</h3><div style="margin-top:15px;">${notifs.length > 0 ? notifs.map(n => `<div style="padding:16px; border-bottom:1px solid var(--border-color); background:var(--bg-input); margin-bottom:12px; border-radius:8px;"><div style="font-size:14px; font-weight:500;">${n.text}</div><div style="font-size:12px; color:var(--text-muted); margin-top:6px;">${n.date}</div></div>`).join('') : '<div style="color:var(--text-muted); padding:30px; text-align:center;">No notifications yet.</div>'}</div></div>`;
@@ -682,17 +682,28 @@
         window.switchDepositTab = function(tab, btn) { document.querySelectorAll('#depositModal .tab').forEach(t => t.classList.remove('active')); btn.classList.add('active'); document.getElementById('depUsdt').style.display = tab === 'usdt' ? 'block' : 'none'; document.getElementById('depBtc').style.display = tab === 'btc' ? 'block' : 'none'; };
         window.submitDepositRequest = async function() { const amt = parseFloat(document.getElementById('depAmount').value); const txid = document.getElementById('depTxid').value; const time = document.getElementById('depTime').value; if(!amt || !txid || !time) return window.showToast("Please fill all deposit fields", true); const newDep = { id: Date.now().toString(), userId: window.currentUser.id, username: window.currentUser.username, amount: amt, txid: txid, time: time, status: 'Pending', date: new Date().toLocaleString() }; await window.setDB('deposits', newDep, 'insert'); window.closeModal('depositModal'); window.showToast("Deposit request submitted to Admin!"); document.getElementById('depAmount').value = ''; document.getElementById('depTxid').value = ''; };
 
-        window.adminLogin = function() { 
-            const u = document.getElementById('adminUser').value; 
+        // --- GÜVENLİ ADMIN GİRİŞİ (VERİTABANI KONTROLLÜ) ---
+        window.adminLogin = async function() { 
+            const u = document.getElementById('adminUser').value.trim(); 
             const p = document.getElementById('adminPass').value; 
-            if(u === 'Admin' && p === 'Mosinasproz2007') { 
+            
+            if(!u || !p) return window.showToast("Please enter username and password", true);
+            
+            // Veritabanındaki kullanıcıları çek
+            const users = await window.getDB('users');
+            
+            // Kullanıcı adı, şifre eşleşiyor mu ve rolü 'admin' mi?
+            const adminUser = users.find(x => x.username.toLowerCase() === u.toLowerCase() && x.pass === p && x.role === 'admin');
+            
+            if(adminUser) { 
                 localStorage.setItem('h_admin_logged', 'true'); 
-                window.router(); 
+                window.router(); // Paneli aç
                 window.showToast("Admin Access Granted"); 
             } else { 
-                window.showToast("Access Denied", true); 
+                window.showToast("Access Denied: Invalid Credentials", true); 
             } 
         };
+        
         window.adminLogout = function() { localStorage.removeItem('h_admin_logged'); window.location.hash = ''; window.location.reload(); };
         
         window.switchAdminTab = async function(tab, index) {
