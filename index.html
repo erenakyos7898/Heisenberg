@@ -94,7 +94,11 @@
         .filter-item select, .filter-item input { background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); padding: 10px 14px; border-radius: 8px; font-size: 13px; }
         .filter-actions { display: flex; gap: 12px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border-color); }
 
-        .list-header { display: flex; justify-content: space-between; padding: 16px 20px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--radius) var(--radius) 0 0; font-size: 13px; font-weight: 600; color: var(--text-muted); }
+        /* LİSTE BAŞLIĞI DÜZELTİLDİ */
+        .list-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--radius) var(--radius) 0 0; font-size: 13px; font-weight: 600; color: var(--text-muted); }
+        .list-header-left { display: flex; align-items: center; gap: 20px; }
+        .stock-badge { display: flex; align-items: center; gap: 8px; background: var(--primary-glow); color: var(--primary); padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 800; border: 1px solid rgba(16,185,129,0.3); }
+
         .card-list { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 0 0 var(--radius) var(--radius); }
         .card-item { display: flex; align-items: center; padding: 20px; border-bottom: 1px solid var(--border-color); gap: 20px; position: relative; }
         .card-item:last-child { border-bottom: none; border-radius: 0 0 var(--radius) var(--radius); }
@@ -172,7 +176,6 @@
             </button>
             <button class="icon-btn" onclick="openAccount('notifications')"><i class="fa-solid fa-bell"></i></button>
             
-            <!-- BAKİYE BUTONU: Tıklanınca para yükleme açılır -->
             <div class="balance-badge" id="headerBalance" onclick="openModal('depositModal'); updateDepositAddresses();">
                 <i class="fa-solid fa-wallet"></i> <span id="balanceAmount">$0.00</span>
             </div>
@@ -195,7 +198,6 @@
         </div>
     </header>
 
-    <!-- TELEGRAM LINKLERİ BURADA GÜNCELLENDİ -->
     <div class="contact-banner" id="mainBanner" style="background: var(--bg-header); border-bottom: 1px solid var(--border-color); padding: 10px 24px; display: flex; justify-content: center; gap: 24px; font-size: 13px; color: var(--text-muted);">
         <span>Support:</span>
         <a href="https://t.me/heisenberg78909" target="_blank" style="color:var(--primary); font-weight:600;"><i class="fa-brands fa-telegram"></i> Telegram Group</a>
@@ -265,10 +267,18 @@
                 <button class="btn btn-outline" onclick="resetFilters()"><i class="fa-solid fa-rotate-right"></i> Reset</button>
             </div>
         </div>
+        
+        <!-- GÜNCELLENMİŞ LİSTE BAŞLIĞI -->
         <div class="list-header">
-            <span><strong id="shopCount">0</strong> results found</span>
+            <div class="list-header-left">
+                <span><strong id="shopCount">0</strong> results found</span>
+                <div class="stock-badge">
+                    <i class="fa-solid fa-credit-card"></i> Total Available: <span id="totalCardCount">0</span>
+                </div>
+            </div>
             <span>Page <strong id="currentPageDisplay">1</strong></span>
         </div>
+        
         <div class="card-list" id="shopList"></div>
         <div class="pagination" id="shopPagination" style="display:flex; justify-content:center; gap:10px; margin-top:24px;"></div>
     </div>
@@ -397,7 +407,6 @@
         </div>
     </div>
 
-    <!-- DEPOSIT MODAL -->
     <div class="modal-overlay" id="depositModal">
         <div class="modal-content">
             <div class="modal-header"><h2>Add Funds</h2><button class="close-modal" onclick="closeModal('depositModal')">&times;</button></div>
@@ -631,23 +640,53 @@
 
         window.renderShop = async function() {
             const list = document.getElementById('shopList'); list.innerHTML = `<div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i><p>Loading products...</p></div>`;
-            let prods = (await window.getDB('products')).filter(p => p.category === 'card' && p.status === 'available');
-            const s = document.getElementById('searchInput').value.toLowerCase().trim(); const fn = document.getElementById('fNetwork').value; const ft = document.getElementById('fType').value; const fc = document.getElementById('fCountry').value; const fBin = document.getElementById('fBin').value.trim(); const fMinPrice = parseFloat(document.getElementById('fMinPrice').value) || 0; const fMaxPrice = parseFloat(document.getElementById('fMaxPrice').value) || Infinity;
+            
+            // Tüm ürünleri al
+            let allProds = await window.getDB('products');
+            
+            // 1. ANLIK STOK SAYACI GÜNCELLE
+            let totalAvailable = allProds.filter(p => p.category === 'card' && p.status === 'available').length;
+            const counterEl = document.getElementById('totalCardCount');
+            if(counterEl) counterEl.innerText = totalAvailable;
+
+            // 2. FİLTRELEME İŞLEMLERİ
+            let prods = allProds.filter(p => p.category === 'card' && p.status === 'available');
+            const s = document.getElementById('searchInput').value.toLowerCase().trim(); 
+            const fn = document.getElementById('fNetwork').value; const ft = document.getElementById('fType').value; 
+            const fc = document.getElementById('fCountry').value; const fBin = document.getElementById('fBin').value.trim(); 
+            const fMinPrice = parseFloat(document.getElementById('fMinPrice').value) || 0; 
+            const fMaxPrice = parseFloat(document.getElementById('fMaxPrice').value) || Infinity;
+            
             if(s) prods = prods.filter(p => (p.title && p.title.toLowerCase().includes(s)) || (p.issuer && p.issuer.toLowerCase().includes(s)) || (p.bin && p.bin.includes(s)));
-            if(fn !== 'all') prods = prods.filter(p => p.network === fn); if(ft !== 'all') prods = prods.filter(p => p.type === ft); if(fc !== 'all') prods = prods.filter(p => p.country === fc); if(fBin) prods = prods.filter(p => p.bin && p.bin.startsWith(fBin)); if(fMinPrice > 0) prods = prods.filter(p => p.price >= fMinPrice); if(fMaxPrice !== Infinity) prods = prods.filter(p => p.price <= fMaxPrice);
-            prods.sort((a, b) => (b.isAdmin ? 1 : 0) - (a.isAdmin ? 1 : 0)); document.getElementById('shopCount').innerText = prods.length;
-            const perPage = 10; const maxPage = Math.ceil(prods.length / perPage) || 1; if(window.currentShopPage > maxPage) window.currentShopPage = maxPage; const start = (window.currentShopPage - 1) * perPage; const paginated = prods.slice(start, start + perPage);
-            list.innerHTML = ''; if(paginated.length === 0) list.innerHTML = `<div class="empty-state"><i class="fa-solid fa-magnifying-glass"></i><h3>No products found</h3><p>Try adjusting your filters or search terms.</p></div>`;
+            if(fn !== 'all') prods = prods.filter(p => p.network === fn); 
+            if(ft !== 'all') prods = prods.filter(p => p.type === ft); 
+            if(fc !== 'all') prods = prods.filter(p => p.country === fc); 
+            if(fBin) prods = prods.filter(p => p.bin && p.bin.startsWith(fBin)); 
+            if(fMinPrice > 0) prods = prods.filter(p => p.price >= fMinPrice); 
+            if(fMaxPrice !== Infinity) prods = prods.filter(p => p.price <= fMaxPrice);
+            
+            prods.sort((a, b) => (b.isAdmin ? 1 : 0) - (a.isAdmin ? 1 : 0)); 
+            document.getElementById('shopCount').innerText = prods.length;
+            
+            const perPage = 10; 
+            const maxPage = Math.ceil(prods.length / perPage) || 1; 
+            if(window.currentShopPage > maxPage) window.currentShopPage = maxPage; 
+            const start = (window.currentShopPage - 1) * perPage; 
+            const paginated = prods.slice(start, start + perPage);
+            
+            list.innerHTML = ''; 
+            if(paginated.length === 0) list.innerHTML = `<div class="empty-state"><i class="fa-solid fa-magnifying-glass"></i><h3>No products found</h3><p>Try adjusting your filters or search terms.</p></div>`;
             
             paginated.forEach(p => {
                 let inc = []; try { inc = JSON.parse(p.includedInfo || '[]'); } catch(e){}
                 let includedBadges = ''; if (inc.length > 0) includedBadges = `<div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">` + inc.map(i => `<span class="info-badge">${i}</span>`).join('') + `</div>`;
                 const maskedCard = `${p.bin || 'XXXXXX'} **** **** ${p.last4 || 'XXXX'}`;
                 
-                // İSİMLERİ GİZLEME KODU (Örn: US Mastercard Platinum (Dao Yang) -> US Mastercard Platinum)
+                // 3. KART BAŞLIĞINI TEMİZLE (Sadece Banka Adını Göster)
                 let displayTitle = p.title;
                 if (p.category === 'card') {
-                    displayTitle = p.title.replace(/\s*\(.*\)/g, '').trim();
+                    displayTitle = p.title.split(' - ')[0].trim(); // " - " karakterinden sonrasını siler
+                    if(!displayTitle) displayTitle = p.issuer; // Eğer banka adı boşsa yedeğe dön
                 }
 
                 list.innerHTML += `<div class="card-item ${p.isAdmin ? 'admin-highlight' : ''}">${p.isAdmin ? '<div class="admin-tag">ADMIN</div>' : ''}<div class="card-icon"><i class="fa-solid fa-credit-card"></i></div><div class="card-info"><div class="card-title"><span style="background:var(--primary); color:white; padding:3px 8px; border-radius:4px; font-size:11px; font-weight:800;">${p.network || 'UNKNOWN'} / ${p.type || 'UNKNOWN'}</span> ${displayTitle}</div><div class="card-subtitle" style="margin-top: 8px;"><span style="font-family: monospace; font-weight: 700; color: var(--text-main); background: rgba(255,255,255,0.05); padding: 3px 8px; border-radius: 4px; border: 1px solid var(--border-color); font-size: 13px; letter-spacing: 1px;"><i class="fa-solid fa-credit-card" style="margin-right:6px; color: var(--primary);"></i>${maskedCard}</span><span><i class="fa-solid fa-building-columns" style="margin-right:4px;"></i>${p.issuer || 'Bank'}</span><span><i class="fa-solid fa-globe" style="margin-right:4px;"></i>${p.country || 'N/A'}</span><span><i class="fa-solid fa-user" style="margin-right:4px;"></i>${p.seller}</span></div>${includedBadges}</div><div class="card-price">$${parseFloat(p.price).toFixed(2)}</div><div style="display:flex; flex-direction:column; gap:8px;"><button class="btn btn-primary" onclick="buyNow('${p.id}')" style="padding:8px 16px; font-size:13px;">Buy Now</button><button class="btn btn-outline" onclick="addToCart('${p.id}')" style="padding:8px 16px; font-size:13px;"><i class="fa-solid fa-cart-plus"></i></button></div></div>`;
@@ -674,6 +713,7 @@
             await window.setDB('orders', { id: Date.now().toString(), userId: window.currentUser.id, itemName: p.title, price: p.price, details: p.details, date: new Date().toLocaleString(), status: 'Paid' }, 'insert');
             const users = await window.getDB('users'); const dbUser = users.find(x => String(x.id) === String(window.currentUser.id)); if(dbUser) { dbUser.balance = window.currentUser.balance; await window.setDB('users', dbUser, 'update'); }
             localStorage.setItem('h_session', JSON.stringify(window.currentUser)); window.updateUI();
+            // Satın alma sonrası anlık sayacın güncellenmesi için renderShop tekrar çağrılır
             if(p.category === 'card') window.renderShop(); else window.renderOtherProducts(document.getElementById('otherCategoryTitle').innerText);
             window.showToast("Purchase successful! Check orders."); window.navigate('orders');
         };
@@ -700,6 +740,7 @@
             for (const c of window.cart) { window.currentUser.balance -= c.price; const idx = prods.findIndex(p => String(p.id) === String(c.id)); if(idx > -1) { prods[idx].status = 'sold'; await window.setDB('products', prods[idx], 'update'); } await window.setDB('orders', { id: Date.now().toString() + Math.random().toString(36).slice(2), userId: window.currentUser.id, itemName: c.title, price: c.price, details: c.details, date: new Date().toLocaleString(), status: 'Paid' }, 'insert'); }
             const users = await window.getDB('users'); const dbUser = users.find(x => String(x.id) === String(window.currentUser.id)); if(dbUser) { dbUser.balance = window.currentUser.balance; await window.setDB('users', dbUser, 'update'); }
             localStorage.setItem('h_session', JSON.stringify(window.currentUser)); window.cart = []; window.renderCartCount(); window.closeModal('cartModal'); window.updateUI();
+            // Sepetten alım sonrası stok sayacının güncellenmesi için
             if(document.getElementById('view-shop').classList.contains('active')) window.renderShop(); else window.renderOtherProducts(document.getElementById('otherCategoryTitle').innerText);
             window.showToast("Checkout successful!"); window.navigate('orders');
         };
