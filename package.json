@@ -1,5 +1,24 @@
 {
   "dependencies": {
     "@libsql/client": "^0.18.0"
-  }
+  },
+  "name": "test",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://erenakyos7898@github.com/erenakyos7898/Heisenberg.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/erenakyos7898/Heisenberg/issues"
+  },
+  "homepage": "https://github.com/erenakyos7898/Heisenberg#readme"
 }

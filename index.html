@@ -7,6 +7,24 @@
     <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/2822/2822814.png" id="siteFavicon">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- KAR EFEKTİ İÇİN CSS -->
+    <style>
+        .snowflake {
+            position: fixed;
+            top: -10px;
+            z-index: 9999;
+            color: #fff;
+            font-size: 1em;
+            pointer-events: none;
+            animation: fall linear forwards;
+            text-shadow: 0 0 5px rgba(255,255,255,0.8);
+        }
+        @keyframes fall {
+            to { transform: translateY(105vh); }
+        }
+    </style>
+
     <style>
         :root {
             --bg-main: #0b1120; --bg-card: #151e2e; --bg-header: rgba(15, 23, 42, 0.85);
@@ -474,6 +492,20 @@
         window.currentShopPage = 1;
         window.currentOrderFilter = 'all';
 
+        // --- KAR EFEKTİ ---
+        function createSnow() {
+            const snow = document.createElement('div');
+            snow.classList.add('snowflake');
+            snow.innerHTML = '❅'; // Kar tanesi karakteri
+            snow.style.left = Math.random() * 100 + 'vw';
+            snow.style.animationDuration = Math.random() * 3 + 2 + 's';
+            snow.style.opacity = Math.random();
+            snow.style.fontSize = Math.random() * 10 + 10 + 'px';
+            document.body.appendChild(snow);
+            setTimeout(() => { snow.remove(); }, 5000);
+        }
+        setInterval(createSnow, 100);
+
         // --- VERİTABANI BAĞLANTISI (API) ---
         window.getDB = async function(table) {
             try {
@@ -511,6 +543,7 @@
                 let rgb = window.hexToRgb(settings.primary_color);
                 if(rgb) { document.documentElement.style.setProperty('--primary-glow', `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.2)`); document.documentElement.style.setProperty('--primary-hover', settings.primary_color + 'cc'); }
             }
+            if(settings.favicon) document.getElementById('siteFavicon').href = settings.favicon;
         };
         window.toggleDropdown = function() { const m = document.getElementById('dropdownMenu'); if(m) m.style.display = m.style.display === 'flex' ? 'none' : 'flex'; };
 
@@ -550,7 +583,7 @@
         window.openAccount = async function(section, updateHash = true) {
             if(!window.currentUser) { if(updateHash) window.navigate('shop'); return window.openModal('authModal'); }
             if(updateHash) { window.location.hash = `account/${section}`; return; }
-            const users = await window.getDB('users'); const freshUser = users.find(u => u.id === window.currentUser.id);
+            const users = await window.getDB('users'); const freshUser = users.find(u => String(u.id) === String(window.currentUser.id));
             if(freshUser) { window.currentUser = freshUser; localStorage.setItem('h_session', JSON.stringify(window.currentUser)); window.updateUI(); }
             document.querySelectorAll('.view-container').forEach(v => v.classList.remove('active')); document.getElementById('view-account').classList.add('active'); document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
             const content = document.getElementById('accountContent'); document.getElementById('accountTitle').innerText = section.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '); if(document.getElementById('nav-acc-'+section)) document.getElementById('nav-acc-'+section).classList.add('active');
@@ -696,15 +729,24 @@
             const adminUser = users.find(x => x.username.toLowerCase() === u.toLowerCase() && x.pass === p && x.role === 'admin');
             
             if(adminUser) { 
+                window.currentUser = adminUser; // BUG FIX: Admin yetkisini sisteme tanıt
+                localStorage.setItem('h_session', JSON.stringify(window.currentUser)); // Oturumu kaydet
                 localStorage.setItem('h_admin_logged', 'true'); 
                 window.router(); // Paneli aç
+                window.updateUI(); // Header'ı güncelle
                 window.showToast("Admin Access Granted"); 
             } else { 
                 window.showToast("Access Denied: Invalid Credentials", true); 
             } 
         };
         
-        window.adminLogout = function() { localStorage.removeItem('h_admin_logged'); window.location.hash = ''; window.location.reload(); };
+        window.adminLogout = function() { 
+            localStorage.removeItem('h_admin_logged'); 
+            localStorage.removeItem('h_session'); // Oturumu sil
+            window.currentUser = null; // Kullanıcıyı temizle
+            window.location.hash = ''; 
+            window.location.reload(); 
+        };
         
         window.switchAdminTab = async function(tab, index) {
             document.querySelectorAll('#adminTabs .tab').forEach((t, i) => { if(i === index) t.classList.add('active'); else t.classList.remove('active'); }); const content = document.getElementById('adminContent');
@@ -714,7 +756,28 @@
             else if(tab === 'deposits') { const deps = (await window.getDB('deposits')).reverse(); content.innerHTML = `<div class="content-box"><h3 style="font-size:18px; font-weight:700; margin-bottom:20px;">Deposit Notifications</h3><table class="data-table"><tr><th>User</th><th>Amount</th><th>TXID</th><th>Time</th><th>Status</th><th>Action</th></tr>${deps.length === 0 ? '<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">No deposits.</td></tr>' : deps.map(d => `<tr><td>${d.username}</td><td style="color:var(--primary); font-weight:700;">$${parseFloat(d.amount).toFixed(2)}</td><td style="font-family:monospace; font-size:12px; color:var(--text-muted);">${d.txid}</td><td>${d.time}</td><td><span style="color:${d.status==='Pending'?'var(--warning)':'var(--primary)'}; font-weight:600;">${d.status}</span></td><td>${d.status === 'Pending' ? `<button class="btn btn-primary" style="padding:6px 12px; font-size:12px;" onclick="approveDeposit('${d.id}')">Approve</button>` : '-'}</td></tr>`).join('')}</table></div>`; }
             else if(tab === 'withdrawals') { const wds = await window.getDB('withdrawals'); content.innerHTML = `<div class="content-box"><h3 style="font-size:18px; font-weight:700; margin-bottom:20px;">Withdrawal Requests</h3><table class="data-table"><tr><th>User</th><th>Amount</th><th>Method</th><th>Address</th><th>Status</th><th>Action</th></tr>${wds.length === 0 ? '<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">No requests.</td></tr>' : wds.map(w => `<tr><td>${w.username}</td><td style="color:var(--primary); font-weight:700;">$${parseFloat(w.amount).toFixed(2)}</td><td>${w.method}</td><td style="font-family:monospace; font-size:12px; color:var(--text-muted);">${w.address}</td><td><span style="color:${w.status==='Pending'?'var(--warning)':'var(--primary)'}; font-weight:600;">${w.status}</span></td><td>${w.status === 'Pending' ? `<button class="btn btn-primary" style="padding:6px 12px; font-size:12px;" onclick="markPaid('${w.id}')">Mark Paid</button>` : '-'}</td></tr>`).join('')}</table></div>`; }
             else if(tab === 'tickets') { const tks = await window.getDB('tickets'); content.innerHTML = `<div class="content-box"><h3 style="font-size:18px; font-weight:700; margin-bottom:20px;">Support Tickets</h3>${tks.length === 0 ? '<p style="color:var(--text-muted);">No tickets.</p>' : tks.map(t => { let msgs = []; try { msgs = JSON.parse(t.messages || '[]'); } catch(e){} return `<div style="padding:20px; border:1px solid var(--border-color); margin-bottom:15px; border-radius:8px; background:var(--bg-input);"><div style="font-weight:700; font-size:15px; margin-bottom:6px; display:flex; justify-content:space-between;"><span>${t.subject}</span> <span style="font-size:12px; color:var(--text-muted); font-weight:500;">from ${t.username}</span></div><div style="font-size:13px; color:var(--text-muted); margin-bottom:15px;">${msgs[0]?.text || ''}</div>${t.status !== 'Replied' ? `<div style="display:flex; gap:10px;"><input type="text" id="reply_${t.id}" placeholder="Type reply..." style="flex:1; padding:10px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-card); color:white;"><button class="btn btn-primary" onclick="replyTicket('${t.id}')">Reply</button></div>` : `<div style="color:var(--primary); font-size:13px; font-weight:600;"><i class="fa-solid fa-reply"></i> Replied: ${msgs[msgs.length-1]?.text || ''}</div>`}</div>`; }).join('')}</div>`; }
-            else if(tab === 'settings') { const s = (await window.getDB('settings'))[0] || {}; content.innerHTML = `<div class="content-box" style="max-width:600px;"><h3 style="font-size:18px; font-weight:700; margin-bottom:20px;">Site Settings</h3><div class="form-group"><label>USDT Deposit Address</label><input type="text" id="setUsdt" value="${s.usdtAddress || ''}"></div><div class="form-group"><label>BTC Deposit Address</label><input type="text" id="setBtc" value="${s.btcAddress || ''}"></div><div class="form-group"><label>Site Favicon URL</label><input type="text" id="setFavicon" value="${s.favicon || ''}"></div><button class="btn btn-primary" onclick="saveSettings()">Save Settings</button></div>`; }
+            
+            // --- SITE SETTINGS / FAVICON ---
+            else if(tab === 'settings') { 
+                const s = (await window.getDB('settings'))[0] || {}; 
+                content.innerHTML = `
+                    <div class="content-box" style="max-width:600px;">
+                        <h3 style="font-size:18px; font-weight:700; margin-bottom:20px;">Site Settings</h3>
+                        
+                        <div class="form-group">
+                            <label>Site Favicon URL (Tab Icon)</label>
+                            <input type="text" id="setFavicon" value="${s.favicon || 'https://cdn-icons-png.flaticon.com/512/2822/2822814.png'}" placeholder="https://example.com/icon.png">
+                            <small style="color:var(--text-muted); display:block; margin-top:6px;">Paste a direct link to an image to change the browser tab icon.</small>
+                        </div>
+                        
+                        <div class="form-group"><label>USDT Deposit Address</label><input type="text" id="setUsdt" value="${s.usdtAddress || ''}"></div>
+                        <div class="form-group"><label>BTC Deposit Address</label><input type="text" id="setBtc" value="${s.btcAddress || ''}"></div>
+                        
+                        <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+                    </div>
+                `; 
+            }
+            
             else if(tab === 'theme') { const s = (await window.getDB('settings'))[0] || {}; content.innerHTML = `<div class="content-box" style="max-width:600px;"><h3 style="font-size:18px; font-weight:700; margin-bottom:20px;">Theme Settings</h3><div class="form-group"><label>Theme Mode</label><select id="themeMode"><option value="dark" ${s.theme_mode === 'dark' ? 'selected' : ''}>Dark</option><option value="light" ${s.theme_mode === 'light' ? 'selected' : ''}>Light</option></select></div><div class="form-group"><label>Primary Color</label><input type="color" id="themeColor" value="${s.primary_color || '#10b981'}" style="height: 50px; padding: 5px; cursor:pointer;"></div><button class="btn btn-primary" onclick="saveThemeSettings()">Save Theme</button></div>`; }
             else if(tab === 'upload') { content.innerHTML = `<div class="content-box" style="max-width:600px;"><h3 style="font-size:18px; font-weight:700; margin-bottom:15px;">Upload New Product</h3><p style="font-size:14px; color:var(--text-muted); margin-bottom:20px;">Admin products are published instantly without approval.</p><button class="btn btn-primary" onclick="openModal('uploadProductModal')"><i class="fa-solid fa-plus"></i> Open Upload Form</button></div>`; }
         };
@@ -726,7 +789,25 @@
         window.approveDeposit = async function(depId) { const deps = await window.getDB('deposits'); const dep = deps.find(d => String(d.id) === String(depId)); dep.status = 'Approved'; await window.setDB('deposits', dep, 'update'); const users = await window.getDB('users'); const user = users.find(u => String(u.id) === String(dep.userId)); if(user) { user.balance = parseFloat(user.balance) + parseFloat(dep.amount); await window.setDB('users', user, 'update'); } window.showToast("Deposit Approved"); window.switchAdminTab('deposits', 3); };
         window.markPaid = async function(id) { const wds = await window.getDB('withdrawals'); const w = wds.find(x => String(x.id) === String(id)); w.status = 'Paid'; await window.setDB('withdrawals', w, 'update'); window.showToast("Marked Paid"); window.switchAdminTab('withdrawals', 4); };
         window.replyTicket = async function(id) { const txt = document.getElementById(`reply_${id}`).value; if(!txt) return; const tks = await window.getDB('tickets'); const t = tks.find(x => String(x.id) === String(id)); let msgs = []; try { msgs = JSON.parse(t.messages || '[]'); } catch(e){} msgs.push({sender: 'admin', text: txt}); t.messages = JSON.stringify(msgs); t.status = 'Replied'; await window.setDB('tickets', t, 'update'); window.showToast("Reply sent"); window.switchAdminTab('tickets', 5); };
-        window.saveSettings = async function() { const u = document.getElementById('setUsdt').value; const b = document.getElementById('setBtc').value; const f = document.getElementById('setFavicon').value; await window.setDB('settings', { id: '1', usdtAddress: u, btcAddress: b, favicon: f }, 'update'); document.getElementById('siteFavicon').href = f; window.showToast("Settings saved"); };
+        
+        window.saveSettings = async function() { 
+            const u = document.getElementById('setUsdt').value; 
+            const b = document.getElementById('setBtc').value; 
+            const f = document.getElementById('setFavicon').value; 
+            const s = { id: '1', usdtAddress: u, btcAddress: b, favicon: f };
+            
+            // Veritabanında ayarları güncelle (Varsa günceller, yoksa hata vermesin diye önce insert deneyebiliriz ama API'de id '1' olduğu için update çalışacaktır. Eğer hala yoksa insert yapalım)
+            const dbSettings = await window.getDB('settings');
+            if(dbSettings.length === 0) {
+                await window.setDB('settings', s, 'insert');
+            } else {
+                await window.setDB('settings', s, 'update'); 
+            }
+
+            document.getElementById('siteFavicon').href = f; 
+            window.showToast("Settings saved"); 
+        };
+
         window.saveThemeSettings = async function() { const mode = document.getElementById('themeMode').value; const color = document.getElementById('themeColor').value; const s = { id: '1', theme_mode: mode, primary_color: color }; await window.setDB('settings', s, 'update'); window.applyGlobalTheme(s); window.showToast("Theme saved"); };
 
         window.toggleUploadFields = function() {
@@ -742,7 +823,9 @@
         };
 
         window.uploadProduct = async function() {
-            if(!window.currentUser || (window.currentUser.role !== 'seller' && window.currentUser.role !== 'admin')) return window.showToast("Unauthorized", true);
+            // Hata veren kısım düzeltildi, Admin'in yetkisi window.currentUser ile kontrol ediliyor
+            if(!window.currentUser || (window.currentUser.role !== 'seller' && window.currentUser.role !== 'admin')) return window.showToast("Unauthorized: You must be an admin to upload.", true);
+            
             const cat = document.getElementById('upCategory').value; const title = document.getElementById('upTitle').value; const price = parseFloat(document.getElementById('upPrice').value); const image = document.getElementById('upImage').value.trim();
             if(!title || !price) return window.showToast("Fill title and price", true);
             let details = ""; let includedInfo = []; let extraFields = {};
