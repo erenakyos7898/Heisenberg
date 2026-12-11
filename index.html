@@ -59,7 +59,8 @@
         .icon-btn { background: none; color: var(--text-muted); font-size: 18px; padding: 10px; border-radius: 10px; position: relative; }
         .icon-btn:hover { background: var(--border-color); color: var(--text-main); }
         .badge { position: absolute; top: 4px; right: 4px; background: var(--danger); color: white; font-size: 10px; font-weight: bold; padding: 2px 6px; border-radius: 10px; border: 2px solid var(--bg-header); }
-        .balance-badge { display: none; align-items: center; gap: 8px; background: var(--primary-glow); color: var(--primary); padding: 8px 16px; border-radius: var(--radius); font-weight: 700; font-size: 14px; border: 1px solid rgba(16,185,129,0.3); }
+        .balance-badge { display: none; align-items: center; gap: 8px; background: var(--primary-glow); color: var(--primary); padding: 8px 16px; border-radius: var(--radius); font-weight: 700; font-size: 14px; border: 1px solid rgba(16,185,129,0.3); transition: all 0.2s; }
+        .balance-badge:hover { background: var(--primary); color: white; box-shadow: 0 0 15px var(--primary-glow); }
         .profile-dropdown { position: relative; display: none; }
         .profile-btn { display: flex; align-items: center; gap: 8px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); padding: 8px 16px; border-radius: var(--radius); font-weight: 600; font-size: 14px; }
         .dropdown-menu { display: none; position: absolute; top: 120%; right: 0; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius); box-shadow: var(--shadow-lg); width: 220px; z-index: 101; flex-direction: column; }
@@ -170,7 +171,12 @@
                 <span class="badge" id="cartCount">0</span>
             </button>
             <button class="icon-btn" onclick="openAccount('notifications')"><i class="fa-solid fa-bell"></i></button>
-            <div class="balance-badge" id="headerBalance"><i class="fa-solid fa-wallet"></i> <span id="balanceAmount">$0.00</span></div>
+            
+            <!-- BAKİYE BUTONU: Tıklanınca para yükleme açılır -->
+            <div class="balance-badge" id="headerBalance" onclick="openModal('depositModal'); updateDepositAddresses();">
+                <i class="fa-solid fa-wallet"></i> <span id="balanceAmount">$0.00</span>
+            </div>
+            
             <button class="btn btn-outline" id="loginBtn" onclick="openModal('authModal')">Login</button>
             <div class="profile-dropdown" id="profileDropdown">
                 <button class="profile-btn" onclick="toggleDropdown()">
@@ -390,24 +396,37 @@
         </div>
     </div>
 
+    <!-- DEPOSIT MODAL -->
     <div class="modal-overlay" id="depositModal">
         <div class="modal-content">
             <div class="modal-header"><h2>Add Funds</h2><button class="close-modal" onclick="closeModal('depositModal')">&times;</button></div>
             <div class="modal-body">
-                <p style="font-size:13px; color:var(--text-muted); margin-bottom:20px;">Send the amount to the address below, then fill out the form to notify admin.</p>
+                <p style="font-size:13px; color:var(--text-muted); margin-bottom:20px;">Send the amount to the address below, then fill out the form to notify admin. (Minimum Deposit: $10)</p>
+                
                 <div class="tabs" style="border:none; margin-bottom:20px; background:var(--bg-input); padding:5px; border-radius:10px;">
-                    <button class="tab active" style="flex:1; border:none; border-radius:6px;" onclick="switchDepositTab('usdt', this)">USDT (TRC20)</button>
-                    <button class="tab" style="flex:1; border:none; border-radius:6px;" onclick="switchDepositTab('btc', this)">Bitcoin (BTC)</button>
+                    <button class="tab active" style="flex:1; border:none; border-radius:6px;" onclick="switchDepositTab('usdt', this)">USDT (TRC20 Network)</button>
+                    <button class="tab" style="flex:1; border:none; border-radius:6px;" onclick="switchDepositTab('btc', this)">Bitcoin (BTC Network)</button>
                 </div>
+                
                 <div id="depUsdt" class="dep-tab">
-                    <div class="form-group"><label>USDT Address</label><input type="text" readonly id="adminUsdt" style="font-family:monospace; font-size:12px;"></div>
+                    <div class="form-group">
+                        <label>USDT Address (TRC20 Network)</label>
+                        <input type="text" readonly id="adminUsdt" style="font-family:monospace; font-size:12px;">
+                        <small style="color:var(--warning); display:block; margin-top:6px; font-size:11px;"><i class="fa-solid fa-triangle-exclamation"></i> Send only USDT on the TRC20 network to this address.</small>
+                    </div>
                 </div>
+                
                 <div id="depBtc" class="dep-tab" style="display:none;">
-                    <div class="form-group"><label>BTC Address</label><input type="text" readonly id="adminBtc" style="font-family:monospace; font-size:12px;"></div>
+                    <div class="form-group">
+                        <label>BTC Address (Bitcoin Network)</label>
+                        <input type="text" readonly id="adminBtc" style="font-family:monospace; font-size:12px;">
+                        <small style="color:var(--warning); display:block; margin-top:6px; font-size:11px;"><i class="fa-solid fa-triangle-exclamation"></i> Send only BTC on the Bitcoin network to this address.</small>
+                    </div>
                 </div>
+                
                 <hr style="border:none; border-top:1px solid var(--border-color); margin: 24px 0;">
                 <h3 style="margin-bottom:20px; font-size:16px;">Payment Notification</h3>
-                <div class="form-group"><label>Amount Sent ($)</label><input type="number" id="depAmount" placeholder="e.g. 50"></div>
+                <div class="form-group"><label>Amount Sent ($)</label><input type="number" id="depAmount" placeholder="Min $10" min="10"></div>
                 <div class="form-group"><label>TXID / Hash</label><input type="text" id="depTxid" placeholder="Transaction ID"></div>
                 <div class="form-group"><label>Time of Payment</label><input type="datetime-local" id="depTime"></div>
                 <button class="btn btn-primary" style="width:100%; margin-top:10px;" onclick="submitDepositRequest()">Notify Admin</button>
@@ -496,7 +515,7 @@
         function createSnow() {
             const snow = document.createElement('div');
             snow.classList.add('snowflake');
-            snow.innerHTML = '❅'; // Kar tanesi karakteri
+            snow.innerHTML = '❅'; 
             snow.style.left = Math.random() * 100 + 'vw';
             snow.style.animationDuration = Math.random() * 3 + 2 + 's';
             snow.style.opacity = Math.random();
@@ -623,8 +642,14 @@
                 let inc = []; try { inc = JSON.parse(p.includedInfo || '[]'); } catch(e){}
                 let includedBadges = ''; if (inc.length > 0) includedBadges = `<div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">` + inc.map(i => `<span class="info-badge">${i}</span>`).join('') + `</div>`;
                 const maskedCard = `${p.bin || 'XXXXXX'} **** **** ${p.last4 || 'XXXX'}`;
+                
+                // İSİMLERİ GİZLEME KODU (Örn: US Mastercard Platinum (Dao Yang) -> US Mastercard Platinum)
+                let displayTitle = p.title;
+                if (p.category === 'card') {
+                    displayTitle = p.title.replace(/\s*\(.*\)/g, '').trim();
+                }
 
-                list.innerHTML += `<div class="card-item ${p.isAdmin ? 'admin-highlight' : ''}">${p.isAdmin ? '<div class="admin-tag">ADMIN</div>' : ''}<div class="card-icon"><i class="fa-solid fa-credit-card"></i></div><div class="card-info"><div class="card-title"><span style="background:var(--primary); color:white; padding:3px 8px; border-radius:4px; font-size:11px; font-weight:800;">${p.network || 'UNKNOWN'} / ${p.type || 'UNKNOWN'}</span> ${p.title}</div><div class="card-subtitle" style="margin-top: 8px;"><span style="font-family: monospace; font-weight: 700; color: var(--text-main); background: rgba(255,255,255,0.05); padding: 3px 8px; border-radius: 4px; border: 1px solid var(--border-color); font-size: 13px; letter-spacing: 1px;"><i class="fa-solid fa-credit-card" style="margin-right:6px; color: var(--primary);"></i>${maskedCard}</span><span><i class="fa-solid fa-building-columns" style="margin-right:4px;"></i>${p.issuer || 'Bank'}</span><span><i class="fa-solid fa-globe" style="margin-right:4px;"></i>${p.country || 'N/A'}</span><span><i class="fa-solid fa-user" style="margin-right:4px;"></i>${p.seller}</span></div>${includedBadges}</div><div class="card-price">$${parseFloat(p.price).toFixed(2)}</div><div style="display:flex; flex-direction:column; gap:8px;"><button class="btn btn-primary" onclick="buyNow('${p.id}')" style="padding:8px 16px; font-size:13px;">Buy Now</button><button class="btn btn-outline" onclick="addToCart('${p.id}')" style="padding:8px 16px; font-size:13px;"><i class="fa-solid fa-cart-plus"></i></button></div></div>`;
+                list.innerHTML += `<div class="card-item ${p.isAdmin ? 'admin-highlight' : ''}">${p.isAdmin ? '<div class="admin-tag">ADMIN</div>' : ''}<div class="card-icon"><i class="fa-solid fa-credit-card"></i></div><div class="card-info"><div class="card-title"><span style="background:var(--primary); color:white; padding:3px 8px; border-radius:4px; font-size:11px; font-weight:800;">${p.network || 'UNKNOWN'} / ${p.type || 'UNKNOWN'}</span> ${displayTitle}</div><div class="card-subtitle" style="margin-top: 8px;"><span style="font-family: monospace; font-weight: 700; color: var(--text-main); background: rgba(255,255,255,0.05); padding: 3px 8px; border-radius: 4px; border: 1px solid var(--border-color); font-size: 13px; letter-spacing: 1px;"><i class="fa-solid fa-credit-card" style="margin-right:6px; color: var(--primary);"></i>${maskedCard}</span><span><i class="fa-solid fa-building-columns" style="margin-right:4px;"></i>${p.issuer || 'Bank'}</span><span><i class="fa-solid fa-globe" style="margin-right:4px;"></i>${p.country || 'N/A'}</span><span><i class="fa-solid fa-user" style="margin-right:4px;"></i>${p.seller}</span></div>${includedBadges}</div><div class="card-price">$${parseFloat(p.price).toFixed(2)}</div><div style="display:flex; flex-direction:column; gap:8px;"><button class="btn btn-primary" onclick="buyNow('${p.id}')" style="padding:8px 16px; font-size:13px;">Buy Now</button><button class="btn btn-outline" onclick="addToCart('${p.id}')" style="padding:8px 16px; font-size:13px;"><i class="fa-solid fa-cart-plus"></i></button></div></div>`;
             });
             const pag = document.getElementById('shopPagination'); pag.innerHTML = ''; for(let i=1; i<=maxPage; i++) pag.innerHTML += `<button class="btn ${i===window.currentShopPage?'btn-primary':'btn-outline'}" style="min-width:40px; padding:8px;" onclick="changePage(${i})">${i}</button>`;
         };
@@ -713,7 +738,24 @@
         window.submitSellerApp = async function() { const name = document.getElementById('applyName').value; const tg = document.getElementById('applyTg').value; if(!name || !tg) return window.showToast("Fill required fields", true); const newApp = { id: Date.now().toString(), userId: window.currentUser.id, username: window.currentUser.username, name: name, tg: tg, status: 'pending' }; await window.setDB('apps', newApp, 'insert'); window.showToast("Application submitted! Wait for admin approval."); document.getElementById('applyName').value = ''; document.getElementById('applyTg').value = ''; document.getElementById('applyIntro').value = ''; window.navigate('shop'); };
         window.updateDepositAddresses = async function() { const settings = (await window.getDB('settings'))[0] || {}; document.getElementById('adminUsdt').value = settings.usdtAddress || 'Not set'; document.getElementById('adminBtc').value = settings.btcAddress || 'Not set'; };
         window.switchDepositTab = function(tab, btn) { document.querySelectorAll('#depositModal .tab').forEach(t => t.classList.remove('active')); btn.classList.add('active'); document.getElementById('depUsdt').style.display = tab === 'usdt' ? 'block' : 'none'; document.getElementById('depBtc').style.display = tab === 'btc' ? 'block' : 'none'; };
-        window.submitDepositRequest = async function() { const amt = parseFloat(document.getElementById('depAmount').value); const txid = document.getElementById('depTxid').value; const time = document.getElementById('depTime').value; if(!amt || !txid || !time) return window.showToast("Please fill all deposit fields", true); const newDep = { id: Date.now().toString(), userId: window.currentUser.id, username: window.currentUser.username, amount: amt, txid: txid, time: time, status: 'Pending', date: new Date().toLocaleString() }; await window.setDB('deposits', newDep, 'insert'); window.closeModal('depositModal'); window.showToast("Deposit request submitted to Admin!"); document.getElementById('depAmount').value = ''; document.getElementById('depTxid').value = ''; };
+        
+        window.submitDepositRequest = async function() { 
+            const amt = parseFloat(document.getElementById('depAmount').value); 
+            const txid = document.getElementById('depTxid').value; 
+            const time = document.getElementById('depTime').value; 
+            
+            if(!amt || !txid || !time) return window.showToast("Please fill all deposit fields", true); 
+            
+            // MİNİMUM 10 DOLAR KONTROLÜ
+            if(amt < 10) return window.showToast("Minimum deposit amount is $10", true); 
+
+            const newDep = { id: Date.now().toString(), userId: window.currentUser.id, username: window.currentUser.username, amount: amt, txid: txid, time: time, status: 'Pending', date: new Date().toLocaleString() }; 
+            await window.setDB('deposits', newDep, 'insert'); 
+            window.closeModal('depositModal'); 
+            window.showToast("Deposit request submitted to Admin!"); 
+            document.getElementById('depAmount').value = ''; 
+            document.getElementById('depTxid').value = ''; 
+        };
 
         // --- GÜVENLİ ADMIN GİRİŞİ (VERİTABANI KONTROLLÜ) ---
         window.adminLogin = async function() { 
@@ -722,18 +764,15 @@
             
             if(!u || !p) return window.showToast("Please enter username and password", true);
             
-            // Veritabanındaki kullanıcıları çek
             const users = await window.getDB('users');
-            
-            // Kullanıcı adı, şifre eşleşiyor mu ve rolü 'admin' mi?
             const adminUser = users.find(x => x.username.toLowerCase() === u.toLowerCase() && x.pass === p && x.role === 'admin');
             
             if(adminUser) { 
-                window.currentUser = adminUser; // BUG FIX: Admin yetkisini sisteme tanıt
-                localStorage.setItem('h_session', JSON.stringify(window.currentUser)); // Oturumu kaydet
+                window.currentUser = adminUser; 
+                localStorage.setItem('h_session', JSON.stringify(window.currentUser)); 
                 localStorage.setItem('h_admin_logged', 'true'); 
-                window.router(); // Paneli aç
-                window.updateUI(); // Header'ı güncelle
+                window.router(); 
+                window.updateUI(); 
                 window.showToast("Admin Access Granted"); 
             } else { 
                 window.showToast("Access Denied: Invalid Credentials", true); 
@@ -742,8 +781,8 @@
         
         window.adminLogout = function() { 
             localStorage.removeItem('h_admin_logged'); 
-            localStorage.removeItem('h_session'); // Oturumu sil
-            window.currentUser = null; // Kullanıcıyı temizle
+            localStorage.removeItem('h_session'); 
+            window.currentUser = null; 
             window.location.hash = ''; 
             window.location.reload(); 
         };
@@ -770,8 +809,8 @@
                             <small style="color:var(--text-muted); display:block; margin-top:6px;">Paste a direct link to an image to change the browser tab icon.</small>
                         </div>
                         
-                        <div class="form-group"><label>USDT Deposit Address</label><input type="text" id="setUsdt" value="${s.usdtAddress || ''}"></div>
-                        <div class="form-group"><label>BTC Deposit Address</label><input type="text" id="setBtc" value="${s.btcAddress || ''}"></div>
+                        <div class="form-group"><label>USDT Deposit Address (TRC20)</label><input type="text" id="setUsdt" value="${s.usdtAddress || ''}"></div>
+                        <div class="form-group"><label>BTC Deposit Address (Bitcoin Network)</label><input type="text" id="setBtc" value="${s.btcAddress || ''}"></div>
                         
                         <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
                     </div>
@@ -796,7 +835,6 @@
             const f = document.getElementById('setFavicon').value; 
             const s = { id: '1', usdtAddress: u, btcAddress: b, favicon: f };
             
-            // Veritabanında ayarları güncelle (Varsa günceller, yoksa hata vermesin diye önce insert deneyebiliriz ama API'de id '1' olduğu için update çalışacaktır. Eğer hala yoksa insert yapalım)
             const dbSettings = await window.getDB('settings');
             if(dbSettings.length === 0) {
                 await window.setDB('settings', s, 'insert');
@@ -823,7 +861,6 @@
         };
 
         window.uploadProduct = async function() {
-            // Hata veren kısım düzeltildi, Admin'in yetkisi window.currentUser ile kontrol ediliyor
             if(!window.currentUser || (window.currentUser.role !== 'seller' && window.currentUser.role !== 'admin')) return window.showToast("Unauthorized: You must be an admin to upload.", true);
             
             const cat = document.getElementById('upCategory').value; const title = document.getElementById('upTitle').value; const price = parseFloat(document.getElementById('upPrice').value); const image = document.getElementById('upImage').value.trim();
